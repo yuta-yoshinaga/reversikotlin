@@ -11,15 +11,18 @@ import kotlin.test.assertEquals
 
 class VersionTest {
     @Test
-    fun `version responds with revision or unknown and no store`() = testApplication {
-        application { routing {
-            get("/version") { call.respondVersion("abc123") }
-            get("/unknown") { call.respondVersion(null) }
-        } }
-        val revision = client.get("/version")
-        assertEquals("abc123\n", revision.bodyAsText())
-        assertEquals("text/plain; charset=utf-8", revision.headers[HttpHeaders.ContentType])
-        assertEquals("no-store", revision.headers[HttpHeaders.CacheControl])
-        assertEquals("unknown\n", client.get("/unknown").bodyAsText())
-    }
+    fun `version responds with revision or unknown and no store`() =
+        testApplication {
+            application {
+                routing {
+                    get("/version") { call.respondVersion("abc123") }
+                    get("/unknown") { call.respondVersion(null) }
+                }
+            }
+            val revision = client.get("/version")
+            assertEquals("abc123\n", revision.bodyAsText())
+            assertEquals("text/plain; charset=utf-8", revision.headers[HttpHeaders.ContentType])
+            assertEquals("no-store", revision.headers[HttpHeaders.CacheControl])
+            assertEquals("unknown\n", client.get("/unknown").bodyAsText())
+        }
 }

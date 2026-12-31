@@ -4,8 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertSame
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 
 class SessionsTest {
     @Test
@@ -52,5 +52,7 @@ class SessionsTest {
         assertNull(sessions.find(second, 20_002))
     }
 
-    private companion object { const val DAY = 86_400_000L }
+    private companion object {
+        const val DAY = 86_400_000L
+    }
 }

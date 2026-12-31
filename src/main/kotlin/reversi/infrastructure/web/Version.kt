@@ -4,10 +4,10 @@ import io.ktor.http.ContentType
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.response.respond
-import io.ktor.http.content.OutgoingContent
 
 /** Writes the build revision response. */
 suspend fun ApplicationCall.respondVersion(revision: String?) {
