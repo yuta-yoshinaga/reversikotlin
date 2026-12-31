@@ -34,7 +34,9 @@ import kotlin.test.assertTrue
  */
 class GoldenTest {
     /** The fixed sequence that replaced the random numbers of reversigo. */
-    private class Sequence(private var state: ULong) : Picker {
+    private class Sequence(
+        private var state: ULong,
+    ) : Picker {
         @Synchronized
         override fun pick(n: Int): Int {
             state = state * 6364136223846793005uL + 1442695040888963407uL
@@ -42,10 +44,17 @@ class GoldenTest {
         }
     }
 
-    private class Reply(val status: Int, val contentType: String?, val body: String, val gameCookie: String)
+    private class Reply(
+        val status: Int,
+        val contentType: String?,
+        val body: String,
+        val gameCookie: String,
+    )
 
     /** A client that keeps cookies the way a browser does. */
-    private class Player(private val client: HttpClient) {
+    private class Player(
+        private val client: HttpClient,
+    ) {
         val cookies = mutableMapOf<String, String>()
 
         suspend fun send(form: String): Reply {
@@ -148,11 +157,20 @@ class GoldenTest {
                 .lineSequence()
                 .filter { it.isNotEmpty() }
                 .map { Json.parseToJsonElement(it).jsonObject }
-                .filter { it.getValue("name").jsonPrimitive.content.startsWith(kind) }
-                .toList()
+                .filter {
+                    it
+                        .getValue("name")
+                        .jsonPrimitive.content
+                        .startsWith(kind)
+                }.toList()
         assertEquals(wantGames, games.size, "recorded games of $kind")
         for (game in games) {
-            withPlayer(game.getValue("seed").jsonPrimitive.long.toULong()) { player ->
+            withPlayer(
+                game
+                    .getValue("seed")
+                    .jsonPrimitive.long
+                    .toULong(),
+            ) { player ->
                 game.getValue("steps").jsonArray.map { it.jsonObject }.forEachIndexed { index, step ->
                     if (step["drop_session"]?.jsonPrimitive?.boolean == true) player.cookies.remove("cookie-name")
                     val form = step.getValue("form").jsonPrimitive.content

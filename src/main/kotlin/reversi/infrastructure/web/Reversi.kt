@@ -6,6 +6,9 @@ import reversi.domain.Picker
 import java.nio.file.Path
 
 /** Installs the Reversi web application's routes. */
-fun Application.reversi(publicDir: Path, picker: Picker) {
+fun Application.reversi(
+    publicDir: Path,
+    picker: Picker,
+) {
     routing { }
 }
