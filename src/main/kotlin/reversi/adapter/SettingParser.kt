@@ -10,25 +10,26 @@ import reversi.domain.Setting
 import reversi.domain.Speed
 
 /** Parses and validates a page setting object, returning null for invalid input. */
-fun parseSetting(para: String): Setting? {
-    if (!validStructure(para)) return null
+internal fun parseSetting(para: String): Setting? {
+    if (!validNesting(para)) return null
     val root = runCatching { Json.parseToJsonElement(para) }.getOrNull() as? JsonObject ?: return null
     return runCatching {
+        val defaults = Setting()
         val setting =
             Setting(
-                mode = root.number("Mode")?.let { Mode.entries.single { item -> item.number == it } } ?: Setting().mode,
-                level = root.number("Type")?.let { Level.entries.single { item -> item.number == it } } ?: Setting().level,
-                player = root.number("Player")?.let { Color.fromNumber(it) ?: error("color") } ?: Setting().player,
-                assist = root.number("Assist")?.let { it.toBooleanSetting() } ?: Setting().assist,
-                speed = root.number("GameSpd")?.let { Speed.entries.single { item -> item.number == it } } ?: Setting().speed,
-                endAnimation = root.number("EndAnim")?.let { it.toBooleanSetting() } ?: Setting().endAnimation,
-                boardSizeMenu = root.number("MasuCntMenu") ?: Setting().boardSizeMenu,
-                boardSize = root.number("MasuCnt") ?: Setting().boardSize,
-                endInterval = root.numberLong("EndInterVal") ?: Setting().endInterval,
-                playerColor1 = root.string("PlayerColor1") ?: Setting().playerColor1,
-                playerColor2 = root.string("PlayerColor2") ?: Setting().playerColor2,
-                backgroundColor = root.string("BackGroundColor") ?: Setting().backgroundColor,
-                borderColor = root.string("BorderColor") ?: Setting().borderColor,
+                mode = root.number("Mode")?.let { modeFromNumber(it) ?: error("mode") } ?: defaults.mode,
+                level = root.number("Type")?.let { levelFromNumber(it) ?: error("level") } ?: defaults.level,
+                player = root.number("Player")?.let { Color.fromNumber(it) ?: error("color") } ?: defaults.player,
+                assist = root.number("Assist")?.let { it.toBooleanSetting() } ?: defaults.assist,
+                speed = root.number("GameSpd")?.let { speedFromNumber(it) ?: error("speed") } ?: defaults.speed,
+                endAnimation = root.number("EndAnim")?.let { it.toBooleanSetting() } ?: defaults.endAnimation,
+                boardSizeMenu = root.number("MasuCntMenu") ?: defaults.boardSizeMenu,
+                boardSize = root.number("MasuCnt") ?: defaults.boardSize,
+                endInterval = root.numberLong("EndInterVal") ?: defaults.endInterval,
+                playerColor1 = root.string("PlayerColor1") ?: defaults.playerColor1,
+                playerColor2 = root.string("PlayerColor2") ?: defaults.playerColor2,
+                backgroundColor = root.string("BackGroundColor") ?: defaults.backgroundColor,
+                borderColor = root.string("BorderColor") ?: defaults.borderColor,
             )
         if (setting.validate() != null) null else setting
     }.getOrNull()
@@ -62,7 +63,7 @@ private fun Int.toBooleanSetting(): Boolean =
         else -> error("boolean setting")
     }
 
-private fun validStructure(text: String): Boolean {
+private fun validNesting(text: String): Boolean {
     var depth = 0
     var inString = false
     var escaped = false
@@ -92,60 +93,11 @@ private fun validStructure(text: String): Boolean {
             }
         }
     }
-    if (depth != 0 || inString) return false
-    return !hasDuplicateTopLevelKeys(text)
+    return depth == 0 && !inString
 }
 
-private fun hasDuplicateTopLevelKeys(text: String): Boolean {
-    var i = text.indexOf('{')
-    if (i < 0) return false
-    i++
-    val keys = mutableSetOf<String>()
-    while (i < text.length) {
-        while (i < text.length && (text[i].isWhitespace() || text[i] == ',')) i++
-        if (i >= text.length || text[i] == '}') return false
-        if (text[i] != '"') return false
-        val start = i++
-        var escaped = false
-        while (i < text.length) {
-            val c = text[i++]
-            if (escaped) {
-                escaped = false
-            } else if (c == '\\') {
-                escaped = true
-            } else if (c == '"') {
-                break
-            }
-        }
-        val key =
-            runCatching { Json.parseToJsonElement(text.substring(start, i)).let { (it as JsonPrimitive).content } }.getOrNull()
-                ?: return true
-        if (!keys.add(key)) return true
-        while (i < text.length && text[i].isWhitespace()) i++
-        if (i >= text.length || text[i++] != ':') return false
-        var nested = 0
-        var string = false
-        var slash = false
-        while (i < text.length) {
-            val c = text[i]
-            if (string) {
-                if (slash) {
-                    slash = false
-                } else if (c == '\\') {
-                    slash = true
-                } else if (c == '"') {
-                    string = false
-                }
-            } else {
-                when (c) {
-                    '"' -> string = true
-                    '{', '[' -> nested++
-                    '}', ']' -> if (nested == 0) return c != '}' else nested--
-                    ',' -> if (nested == 0) break
-                }
-            }
-            i++
-        }
-    }
-    return false
-}
+private fun modeFromNumber(number: Int) = Mode.entries.firstOrNull { it.number == number }
+
+private fun levelFromNumber(number: Int) = Level.entries.firstOrNull { it.number == number }
+
+private fun speedFromNumber(number: Int) = Speed.entries.firstOrNull { it.number == number }

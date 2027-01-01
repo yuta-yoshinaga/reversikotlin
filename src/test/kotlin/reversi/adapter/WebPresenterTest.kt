@@ -28,8 +28,8 @@ class WebPresenterTest {
         )
         assertEquals("{\"Auth\":\"\",\"Callbacks\":{\"Funcs\":[]}}", WebPresenter.outputUnknown())
         assertEquals(
-            """{"Auth":"[SUCCESS]","Callbacks":{"Funcs":[{"Function":"CurColMsg","Param1":"日本\u003c\u003e\u0026\u2028\u2029\"\\\n\r\t\u0001","Param2":"","Param3":"","Param4":"","Param5":""}]}}""",
-            WebPresenter.output(listOf(Event.CurColMsg("日本<>&\u2028\u2029\"\\\n\r\t\u0001"))),
+            """{"Auth":"[SUCCESS]","Callbacks":{"Funcs":[{"Function":"CurColMsg","Param1":"日本\u003c\u003e\u0026\u2028\u2029\"\\\n\r\t\b\f\u001f","Param2":"","Param3":"","Param4":"","Param5":""}]}}""",
+            WebPresenter.output(listOf(Event.CurColMsg("日本<>&\u2028\u2029\"\\\n\r\t\b\u000c\u001f"))),
         )
     }
 }

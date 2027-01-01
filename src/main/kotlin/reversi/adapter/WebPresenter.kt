@@ -4,68 +4,70 @@ import reversi.domain.Event
 import reversi.usecase.Presenter
 
 /** Serializes events in the page's compact JSON protocol. */
-object WebPresenter : Presenter {
+internal object WebPresenter : Presenter {
     override fun output(events: List<Event>): String =
         "{\"Auth\":\"[SUCCESS]\",\"Callbacks\":{\"Funcs\":[${events.joinToString(",", transform = ::formatEvent)}]}}"
 
     override fun outputUnknown(): String = "{\"Auth\":\"\",\"Callbacks\":{\"Funcs\":[]}}"
 
-    private fun formatEvent(event: Event): String {
-        val values =
-            when (event) {
-                is Event.ViewMsgDlg -> {
-                    listOf("ViewMsgDlg", event.title, event.text, "", "", "")
-                }
-
-                is Event.DrawSingle -> {
-                    listOf(
-                        "DrawSingle",
-                        event.point.y.toString(),
-                        event.point.x.toString(),
-                        (event.stone?.number ?: 0).toString(),
-                        event.mark.number.toString(),
-                        event.count.toString(),
-                    )
-                }
-
-                is Event.CurColMsg -> {
-                    listOf("CurColMsg", event.text, "", "", "", "")
-                }
-
-                is Event.CurStsMsg -> {
-                    listOf("CurStsMsg", event.text, "", "", "", "")
-                }
-
-                is Event.Wait -> {
-                    listOf("Wait", event.milliseconds.toString(), "", "", "", "")
-                }
-
-                is Event.LastMove -> {
-                    listOf("LastMove", (event.point?.y ?: -1).toString(), (event.point?.x ?: -1).toString(), "", "", "")
-                }
-
-                is Event.GameResult -> {
-                    listOf(
-                        "GameResult",
-                        (event.winner?.number ?: 0).toString(),
-                        (event.player?.number ?: 0).toString(),
-                        (event.level?.number ?: 0).toString(),
-                        "",
-                        "",
-                    )
-                }
-
-                is Event.Moves -> {
-                    listOf("Moves", event.text, if (event.canUndo) "1" else "", "", "", "")
-                }
+    private fun formatEvent(event: Event): String =
+        when (event) {
+            is Event.ViewMsgDlg -> {
+                function("ViewMsgDlg", event.title, event.text)
             }
-        return "{\"Function\":\"${escape(
-            values[0],
-        )}\",\"Param1\":\"${escape(
-            values[1],
-        )}\",\"Param2\":\"${escape(
-            values[2],
-        )}\",\"Param3\":\"${escape(values[3])}\",\"Param4\":\"${escape(values[4])}\",\"Param5\":\"${escape(values[5])}\"}"
+
+            is Event.DrawSingle -> {
+                function(
+                    "DrawSingle",
+                    event.point.y.toString(),
+                    event.point.x.toString(),
+                    (event.stone?.number ?: 0).toString(),
+                    event.mark.number.toString(),
+                    event.count.toString(),
+                )
+            }
+
+            is Event.CurColMsg -> {
+                function("CurColMsg", event.text)
+            }
+
+            is Event.CurStsMsg -> {
+                function("CurStsMsg", event.text)
+            }
+
+            is Event.Wait -> {
+                function("Wait", event.milliseconds.toString())
+            }
+
+            is Event.LastMove -> {
+                function(
+                    "LastMove",
+                    (event.point?.y ?: -1).toString(),
+                    (event.point?.x ?: -1).toString(),
+                )
+            }
+
+            is Event.GameResult -> {
+                function(
+                    "GameResult",
+                    (event.winner?.number ?: 0).toString(),
+                    (event.player?.number ?: 0).toString(),
+                    (event.level?.number ?: 0).toString(),
+                )
+            }
+
+            is Event.Moves -> {
+                function("Moves", event.text, if (event.canUndo) "1" else "")
+            }
+        }
+
+    private fun function(
+        name: String,
+        vararg values: String,
+    ): String {
+        val params = (values.toList() + List(5) { "" }).take(5)
+        val fields = listOf("Function" to name) + params.mapIndexed { index, value -> "Param${index + 1}" to value }
+        return fields.joinToString(",", "{", "}") { (key, value) -> "\"$key\":\"${escape(value)}\"" }
     }
 
     private fun escape(value: String): String =
@@ -77,12 +79,14 @@ object WebPresenter : Presenter {
                     '\n' -> append("\\n")
                     '\r' -> append("\\r")
                     '\t' -> append("\\t")
+                    '\b' -> append("\\b")
+                    '\u000c' -> append("\\f")
                     '<' -> append("\\u003c")
                     '>' -> append("\\u003e")
                     '&' -> append("\\u0026")
                     '\u2028' -> append("\\u2028")
                     '\u2029' -> append("\\u2029")
-                    else -> if (char.code < 0x20) append("\\u00${char.code.toString(16).uppercase().padStart(2, '0')}") else append(char)
+                    else -> if (char.code < 0x20) append("\\u00${char.code.toString(16).padStart(2, '0')}") else append(char)
                 }
             }
         }

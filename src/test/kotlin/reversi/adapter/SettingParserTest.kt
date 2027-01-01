@@ -17,7 +17,7 @@ class SettingParserTest {
     }
 
     @Test
-    fun rejectsInvalidTypesRangesDuplicatesAndDeepNesting() {
+    fun rejectsInvalidTypesRangesAndDeepNesting() {
         listOf(
             "null",
             "[]",
@@ -39,10 +39,14 @@ class SettingParserTest {
             "{\"MasuCnt\":21}",
             "{\"PlayerColor1\":null}",
             "{\"PlayerColor1\":1}",
-            "{\"Mode\":1,\"Mode\":0}",
             "{\"PlayerColor1\":\"${"x".repeat(65)}\"}",
         ).forEach { assertNull(parseSetting(it), it) }
         assertEquals(0, assertNotNull(parseSetting("{\"mode\":2}")).mode.number)
+        assertEquals(0, assertNotNull(parseSetting("{\"Mode\":1,\"Mode\":0}")).mode.number)
+        assertEquals(0, assertNotNull(parseSetting("{\"Mode\":-0}")).mode.number)
+        assertNull(parseSetting("{\"Mode\":2147483648}"))
+        assertNull(parseSetting("{\"EndInterVal\":9223372036854775808}"))
+        assertNotNull(parseSetting("{\"Theme\":\"${"()[]{}".repeat(200)}\"}"))
         assertNull(parseSetting("[".repeat(100000) + "null" + "]".repeat(100000)))
     }
 }
