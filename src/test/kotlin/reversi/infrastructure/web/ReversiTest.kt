@@ -22,6 +22,7 @@ import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class ReversiTest {
@@ -32,6 +33,22 @@ class ReversiTest {
     private class BrokenPicker : Picker {
         override fun pick(n: Int): Int = error("picker failure")
     }
+
+    @Test
+    fun conflicts_do_not_create_sessions_and_saved_box_is_shared() =
+        kotlinx.coroutines.runBlocking {
+            val sessions = Sessions<reversi.domain.Game>()
+            val processor = GameRequestProcessor(sessions, FirstPicker(), Semaphore(1))
+            repeat(3) {
+                val conflict = processor.execute("unknown", null, mapOf("func" to "undo"))
+                assertEquals(Status.CONFLICT, conflict.reply.status)
+            }
+            assertEquals(0, sessions.size())
+            val saved = processor.execute(null, null, mapOf("func" to "setSetting", "para" to "null"))
+            assertEquals(1, sessions.size())
+            val stored = requireNotNull(saved.saved)
+            assertSame(stored.box, sessions.find(stored.id, System.currentTimeMillis()))
+        }
 
     @Test
     fun cross_site_requests_are_refused_and_security_headers_are_present() =
@@ -59,6 +76,8 @@ class ReversiTest {
             assertEquals(HttpStatusCode.OK, home.status)
             assertTrue(home.bodyAsText().startsWith("<!DOCTYPE html>"))
             assertTrue("storage: 'kotlin'" in home.bodyAsText())
+            assertEquals(HttpStatusCode.OK, client.head("/").status)
+            assertEquals(HttpStatusCode.NotFound, client.post("/").status)
             val script = client.get("/js/func.js")
             val etag = script.headers[HttpHeaders.ETag]
             assertTrue(!etag.isNullOrBlank())
@@ -388,7 +407,7 @@ class ReversiTest {
         testApplication {
             val sessions = Sessions<reversi.domain.Game>()
             val game = reversi.domain.Game(FirstPicker())
-            val id = sessions.insert(game, System.currentTimeMillis())
+            val id = sessions.insert(SessionBox(game), System.currentTimeMillis())
             val box = requireNotNull(sessions.find(id, System.currentTimeMillis()))
             val processor = GameRequestProcessor(sessions, FirstPicker(), Semaphore(1))
             coroutineScope {

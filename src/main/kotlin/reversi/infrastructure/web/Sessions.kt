@@ -37,12 +37,12 @@ class Sessions<G : Any> {
 
     /** Creates a session with a cryptographically random identifier. */
     fun insert(
-        game: G,
+        box: SessionBox<G>,
         nowMillis: Long,
     ): String {
         val bytes = ByteArray(32).also(random::nextBytes)
         val id = bytes.joinToString("") { "%02x".format(it) }
-        store(id, SessionBox(game), nowMillis)
+        store(id, box, nowMillis)
         return id
     }
 

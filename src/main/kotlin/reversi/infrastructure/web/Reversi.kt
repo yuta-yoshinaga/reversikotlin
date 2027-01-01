@@ -11,7 +11,6 @@ import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
 import io.ktor.server.routing.get
-import io.ktor.server.routing.head
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
@@ -80,25 +79,8 @@ fun Application.reversi(
             try {
                 val result = requests.execute(sessionId, cookies[GAME_NAME], form)
                 val reply = result.reply
-                val status =
-                    when (reply.status) {
-                        Status.OK -> HttpStatusCode.OK
-                        Status.BAD_REQUEST -> HttpStatusCode.BadRequest
-                        Status.CONFLICT -> HttpStatusCode.Conflict
-                    }
-                if (reply.status != Status.CONFLICT) {
-                    sessions.store(result.id, result.box, System.currentTimeMillis())
-                    val gameAge = if (result.cookieValue.isEmpty()) 0 else MAX_AGE
-                    call.response.headers.append(
-                        HttpHeaders.SetCookie,
-                        "$SESSION_NAME=${result.id}; Path=/; Max-Age=$MAX_AGE; HttpOnly${if (secure) "; Secure" else ""}; SameSite=Lax",
-                    )
-                    call.response.headers.append(
-                        HttpHeaders.SetCookie,
-                        "$GAME_NAME=${result.cookieValue}; Path=/FrontController; Max-Age=$gameAge; HttpOnly${if (secure) "; Secure" else ""}; SameSite=Lax",
-                    )
-                }
-                call.respond(JsonBytes(reply.body.toByteArray(Charsets.UTF_8), status))
+                result.saved?.let { saved -> appendCookies(call, saved, secure) }
+                call.respond(JsonBytes(reply.body.toByteArray(Charsets.UTF_8), reply.status.toHttpStatus()))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
@@ -106,19 +88,44 @@ fun Application.reversi(
                 call.respondBytes(ByteArray(0), status = HttpStatusCode.InternalServerError)
             }
         }
-        get("/") { assets.serve(call) }
-        get("/{path...}") { assets.serve(call) }
-        head("/{path...}") { assets.serve(call) }
         route("/{path...}") { handle { assets.serve(call) } }
     }
 }
 
 internal data class GameResult(
     val reply: reversi.adapter.Reply,
+    val saved: SavedGame?,
+)
+
+/** A processed game session that has been stored. */
+internal data class SavedGame(
     val box: SessionBox<Game>,
     val id: String,
     val cookieValue: String,
 )
+
+private fun Status.toHttpStatus(): HttpStatusCode =
+    when (this) {
+        Status.OK -> HttpStatusCode.OK
+        Status.BAD_REQUEST -> HttpStatusCode.BadRequest
+        Status.CONFLICT -> HttpStatusCode.Conflict
+    }
+
+private fun appendCookies(
+    call: ApplicationCall,
+    saved: SavedGame,
+    secure: Boolean,
+) {
+    val gameAge = if (saved.cookieValue.isEmpty()) 0 else MAX_AGE
+    call.response.headers.append(
+        HttpHeaders.SetCookie,
+        "$SESSION_NAME=${saved.id}; Path=/; Max-Age=$MAX_AGE; HttpOnly${if (secure) "; Secure" else ""}; SameSite=Lax",
+    )
+    call.response.headers.append(
+        HttpHeaders.SetCookie,
+        "$GAME_NAME=${saved.cookieValue}; Path=/FrontController; Max-Age=$gameAge; HttpOnly${if (secure) "; Secure" else ""}; SameSite=Lax",
+    )
+}
 
 private fun cookieValue(game: Game): String = if (game.ended) "" else GameCookie.encode(game)
 
@@ -138,7 +145,9 @@ internal class GameRequestProcessor(
                 thinking.withPermit {
                     withContext(Dispatchers.Default) {
                         val reply = execute(form, stored.game, false)
-                        GameResult(reply, stored, requireNotNull(sessionId), cookieValue(stored.game))
+                        val id = requireNotNull(sessionId)
+                        sessions.store(id, stored, System.currentTimeMillis())
+                        GameResult(reply, SavedGame(stored, id, cookieValue(stored.game)))
                     }
                 }
             }
@@ -149,8 +158,13 @@ internal class GameRequestProcessor(
                     val lost = sessionId != null && restored == null
                     val game = restored ?: Game(picker)
                     val reply = execute(form, game, lost)
-                    val id = sessions.insert(game, System.currentTimeMillis())
-                    GameResult(reply, SessionBox(game), id, cookieValue(game))
+                    if (reply.status == Status.CONFLICT) {
+                        GameResult(reply, null)
+                    } else {
+                        val box = SessionBox(game)
+                        val id = sessions.insert(box, System.currentTimeMillis())
+                        GameResult(reply, SavedGame(box, id, cookieValue(game)))
+                    }
                 }
             }
         }
