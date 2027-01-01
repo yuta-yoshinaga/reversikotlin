@@ -71,7 +71,6 @@ fun Application.reversi(
     routing {
         get("/version") { call.respondVersion(System.getenv("RENDER_GIT_COMMIT")) }
         head("/version") { call.respondVersion(System.getenv("RENDER_GIT_COMMIT")) }
-        post("/version") { call.respondBytes(ByteArray(0), status = HttpStatusCode.NotFound) }
         post("/FrontController") {
             val headers = call.request.headers
             if (!sameSite(headers)) {
