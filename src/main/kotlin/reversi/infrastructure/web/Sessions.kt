@@ -5,7 +5,9 @@ import java.security.SecureRandom
 
 /** A game and its per-session request lock. */
 class SessionBox<G : Any>(
+    /** Game state stored in this session. */
     val game: G,
+    /** Serializes requests that update this session. */
     val mutex: Mutex = Mutex(),
 )
 

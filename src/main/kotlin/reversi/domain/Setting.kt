@@ -2,6 +2,7 @@ package reversi.domain
 
 /** Game mode. */
 enum class Mode(
+    /** Page protocol number for this setting. */
     val number: Int,
 ) {
     /** Human versus CPU. */
@@ -13,6 +14,7 @@ enum class Mode(
 
 /** CPU strength. */
 enum class Level(
+    /** Page protocol number for this difficulty. */
     val number: Int,
 ) {
     /** Random moves. */
@@ -30,6 +32,7 @@ enum class Level(
 
 /** Animation speed. */
 enum class Speed(
+    /** Page protocol number for this animation speed. */
     val number: Int,
 ) {
     /** No drawing delay. */
@@ -44,18 +47,31 @@ enum class Speed(
 
 /** Game settings and page colors. */
 data class Setting(
+    /** Game mode. */
     val mode: Mode = Mode.CPU,
+    /** CPU difficulty. */
     val level: Level = Level.NORMAL,
+    /** Human color in CPU mode. */
     val player: Color = Color.BLACK,
+    /** Whether legal move guidance is shown. */
     val assist: Boolean = true,
+    /** Animation speed. */
     val speed: Speed = Speed.NORMAL,
+    /** Whether the final board animation is shown. */
     val endAnimation: Boolean = true,
+    /** Selected board size menu option. */
     val boardSizeMenu: Int = 1,
+    /** Number of rows and columns on the board. */
     val boardSize: Int = 8,
+    /** Delay before the end animation, in milliseconds. */
     val endInterval: Long = 500,
+    /** Display color for the first player. */
     val playerColor1: String = "#000000",
+    /** Display color for the second player. */
     val playerColor2: String = "#FFFFFF",
+    /** Board background color. */
     val backgroundColor: String = "#00FF00",
+    /** Board border color. */
     val borderColor: String = "#000000",
 ) {
     /** Returns an error for unsupported board sizes or colors over 64 UTF-8 bytes. */

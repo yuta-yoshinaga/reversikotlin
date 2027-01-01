@@ -2,12 +2,15 @@ package reversi.domain
 
 /** A board coordinate in row then column order. */
 data class Point(
+    /** Row coordinate, starting at zero. */
     val y: Int,
+    /** Column coordinate, starting at zero. */
     val x: Int,
 )
 
 /** Legal move marker. */
 enum class Mark(
+    /** Page protocol number for this marker. */
     val number: Int,
 ) {
     /** Not legal. */
@@ -22,6 +25,7 @@ enum class Mark(
 
 /** Reversi board with cached legal moves and stone counts. */
 class Board(
+    /** Number of rows and columns on the square board. */
     val size: Int,
 ) {
     private val cells: Array<Color?>

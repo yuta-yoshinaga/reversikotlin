@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, master]
+  pull_request:
+    branches: [develop, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+jobs:
+  hook-tests:
+    name: Hook Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: scripts/shared-hooks.sh check
+      - run: scripts/hooks-test.sh
+
+  kotlin:
+    name: Kotlin Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - run: scripts/ktlint.sh
+      - run: mvn -B -ntp verify
+
+  docker-image:
+    name: Docker Image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -t reversikotlin .
+      - run: scripts/smoke-image.sh reversikotlin
+
+  shared-page:
+    name: Shared Page
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: scripts/shared-page.sh check
+
+  # Run the browser tests of the shared page, from reversigo, against this server.
+  browser-tests:
+    name: Browser Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: reversigo/e2e
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read shared page tag
+        id: page
+        run: echo "tag=$(cat scripts/shared-page.version)" >> "$GITHUB_OUTPUT"
+        working-directory: .
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: yuta-yoshinaga/reversigo
+          ref: ${{ steps.page.outputs.tag }}
+          path: reversigo
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - run: mvn -B -ntp package -DskipTests
+        working-directory: .
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium webkit
+      - name: Prepare the Kotlin server
+        run: |
+          printf 'module.exports = () => {};\n' > global-setup.js
+          mkdir -p .bin
+          cat > .bin/server <<'SERVER'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          jar="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)/target/reversikotlin.jar"
+          exec java -XX:+UseSerialGC -Xmx256m -XX:TieredStopAtLevel=1 -jar "$jar"
+          SERVER
+          chmod +x .bin/server
+      - run: npm test

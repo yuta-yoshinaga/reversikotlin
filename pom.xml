@@ -7,9 +7,12 @@
     <version>0.0.1-SNAPSHOT</version>
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <kotlin.version>2.5.0</kotlin.version>
+        <kotlin.version>2.4.21</kotlin.version>
         <ktor.version>3.6.3</ktor.version>
         <maven.compiler.release>25</maven.compiler.release>
+        <dokka.documentedVisibility>PUBLIC</dokka.documentedVisibility>
+        <dokka.reportUndocumented>true</dokka.reportUndocumented>
+        <dokka.includeNonPublic>false</dokka.includeNonPublic>
     </properties>
     <dependencyManagement>
         <dependencies>
@@ -34,6 +37,17 @@
     </dependencies>
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.jetbrains.dokka</groupId><artifactId>dokka-maven-plugin</artifactId><version>2.3.1</version>
+                <configuration>
+                    <outputDir>${project.basedir}/_site</outputDir>
+                    <sourceDirectories><sourceDirectory>${project.basedir}/src/main/kotlin</sourceDirectory></sourceDirectories>
+                    <documentedVisibilities><visibility>${dokka.documentedVisibility}</visibility></documentedVisibilities>
+                    <failOnWarning>true</failOnWarning>
+                    <reportUndocumented>${dokka.reportUndocumented}</reportUndocumented>
+                    <includeNonPublic>${dokka.includeNonPublic}</includeNonPublic>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.jetbrains.kotlin</groupId><artifactId>kotlin-maven-plugin</artifactId><version>${kotlin.version}</version>
                 <executions>
