@@ -7,10 +7,12 @@ import io.ktor.http.content.OutgoingContent
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.ApplicationCallPipeline
+import io.ktor.server.application.ApplicationStopPreparing
 import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
 import io.ktor.server.routing.get
+import io.ktor.server.routing.head
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
@@ -45,22 +47,31 @@ fun Application.reversi(
     val thinking = Semaphore(Runtime.getRuntime().availableProcessors().coerceAtLeast(1))
     val requests = GameRequestProcessor(sessions, picker, thinking)
     val logger = LoggerFactory.getLogger("reversi.infrastructure.web")
+    val inFlight = InFlightRequests()
+    monitor.subscribe(ApplicationStopPreparing) { inFlight.awaitZero(5_000) }
 
     intercept(ApplicationCallPipeline.Call) {
         val requestCall = context
-        requestCall.secureHeaders()
+        inFlight.begin()
         try {
-            proceed()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            logger.error("HTTP request failed", failure)
-            if (!requestCall.response.isCommitted) requestCall.respondBytes(ByteArray(0), status = HttpStatusCode.InternalServerError)
+            requestCall.secureHeaders()
+            try {
+                proceed()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                logger.error("HTTP request failed", failure)
+                if (!requestCall.response.isCommitted) requestCall.respondBytes(ByteArray(0), status = HttpStatusCode.InternalServerError)
+            }
+        } finally {
+            inFlight.finish()
         }
     }
 
     routing {
         get("/version") { call.respondVersion(System.getenv("RENDER_GIT_COMMIT")) }
+        head("/version") { call.respondVersion(System.getenv("RENDER_GIT_COMMIT")) }
+        post("/version") { call.respondBytes(ByteArray(0), status = HttpStatusCode.NotFound) }
         post("/FrontController") {
             val headers = call.request.headers
             if (!sameSite(headers)) {

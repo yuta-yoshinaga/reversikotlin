@@ -90,6 +90,11 @@ class ReversiTest {
             val version = client.get("/version")
             assertEquals(HttpStatusCode.OK, version.status)
             assertEquals("no-store", version.headers[HttpHeaders.CacheControl])
+            val versionHead = client.head("/version")
+            assertEquals(HttpStatusCode.OK, versionHead.status)
+            assertEquals(version.headers[HttpHeaders.ContentLength], versionHead.headers[HttpHeaders.ContentLength])
+            assertEquals(version.headers[HttpHeaders.ContentType], versionHead.headers[HttpHeaders.ContentType])
+            assertEquals(HttpStatusCode.NotFound, client.post("/version").status)
         }
 
     @Test
