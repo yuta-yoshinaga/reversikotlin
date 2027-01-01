@@ -173,7 +173,7 @@ assert not compiled.search('org.jetbrains.kotlinx:kotlinx-serialization-json')
 assert 'org.jetbrains.kotlinx' not in renovate_text
 assert '<failOnWarning>true</failOnWarning>' in pom
 audit=(root/'scripts/audit.sh').read_text()
-for field in ('org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeBom', '-DincludeCompileScope=true', '-DincludeRuntimeScope=true', '-DincludeTestScope=true', 'scan source -L', 'netty-codec-http', 'ktor-server-core-jvm', 'len(components) < 40', 'checking {len(components)} BOM components'):
+for field in ('org.cyclonedx:cyclonedx-maven-plugin:$cyclonedx_version:makeBom', '-DincludeCompileScope=true', '-DincludeRuntimeScope=true', '-DincludeTestScope=true', 'scan source -L', 'netty-codec-http', 'ktor-server-core-jvm', 'len(components) < 40', 'checking {len(components)} BOM components'):
     assert field in audit, field
 PYTEST
 if [[ $? == 0 ]]; then ok 'Render, verify-deploy, and CLAUDE build filters match'; else bad 'Render build filter differs'; fi

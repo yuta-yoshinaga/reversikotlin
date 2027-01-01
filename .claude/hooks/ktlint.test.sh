@@ -34,21 +34,22 @@ JAVA
 chmod +x "$TMP/bin/curl" "$TMP/bin/java"
 export PATH="$TMP/bin:$PATH" XDG_CACHE_HOME="$TMP/cache" KTLINT_FIXTURE="$TMP/fake-ktlint.jar"
 export KTLINT_DOWNLOAD_LOG="$TMP/downloads" KTLINT_JAVA_LOG="$TMP/java.log"
-export KTLINT_URL='https://repo.maven.apache.org/maven2/com/pinterest/ktlint/ktlint-cli/1.8.0/ktlint-cli-1.8.0-all.jar'
+version=$(sed -n 's/^version=//p' "$ROOT/scripts/ktlint.sh")
+export KTLINT_URL="https://repo.maven.apache.org/maven2/com/pinterest/ktlint/ktlint-cli/$version/ktlint-cli-$version-all.jar"
 check() { local name=$1; shift; if "$@" >"$TMP/out" 2>&1; then echo "ok - $name"; else echo "FAIL - $name"; cat "$TMP/out"; exit 1; fi; }
 check 'downloads the pinned URL and passes jar and Kotlin target to java' bash "$TMP/work/ktlint.sh"
 [[ $(wc -l < "$KTLINT_DOWNLOAD_LOG") == 1 ]]
-grep -Fxq -- "-jar $XDG_CACHE_HOME/reversikotlin/ktlint-1.8.0.jar --editorconfig .editorconfig src/**/*.kt" "$KTLINT_JAVA_LOG"
+grep -Fxq -- "-jar $XDG_CACHE_HOME/reversikotlin/ktlint-$version.jar --editorconfig .editorconfig src/**/*.kt" "$KTLINT_JAVA_LOG"
 check 'uses cached jar on second run' bash "$TMP/work/ktlint.sh"
 [[ $(wc -l < "$KTLINT_DOWNLOAD_LOG") == 1 ]]
 check 'format selects ktlint format mode' bash "$TMP/work/ktlint.sh" format
-grep -Fxq -- "-jar $XDG_CACHE_HOME/reversikotlin/ktlint-1.8.0.jar -F --editorconfig .editorconfig src/**/*.kt" "$KTLINT_JAVA_LOG"
-rm -f "$XDG_CACHE_HOME/reversikotlin/ktlint-1.8.0.jar"
+grep -Fxq -- "-jar $XDG_CACHE_HOME/reversikotlin/ktlint-$version.jar -F --editorconfig .editorconfig src/**/*.kt" "$KTLINT_JAVA_LOG"
+rm -f "$XDG_CACHE_HOME/reversikotlin/ktlint-$version.jar"
 export KTLINT_BAD=1
 if bash "$TMP/work/ktlint.sh" >"$TMP/out" 2>&1; then echo 'FAIL - rejects a mismatched jar'; exit 1; else rc=$?; [[ $rc == 1 ]] || { echo "FAIL - digest mismatch exit $rc"; cat "$TMP/out"; exit 1; }; echo 'ok - rejects a mismatched jar'; fi
 [[ $(wc -l < "$KTLINT_DOWNLOAD_LOG") == 2 ]]
-[[ ! -e "$XDG_CACHE_HOME/reversikotlin/ktlint-1.8.0.jar" ]]
-[[ ! -e "$XDG_CACHE_HOME/reversikotlin/ktlint-1.8.0.jar.part" ]]
+[[ ! -e "$XDG_CACHE_HOME/reversikotlin/ktlint-$version.jar" ]]
+[[ ! -e "$XDG_CACHE_HOME/reversikotlin/ktlint-$version.jar.part" ]]
 grep -Fq 'SHA-256 mismatch' "$TMP/out"
 [[ $(wc -l < "$KTLINT_JAVA_LOG") == 3 ]]
 unset KTLINT_BAD
