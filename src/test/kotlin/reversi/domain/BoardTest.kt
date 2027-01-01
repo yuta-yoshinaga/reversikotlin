@@ -1,6 +1,8 @@
 package reversi.domain
 
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.MethodSource
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -130,28 +132,27 @@ class BoardTest {
         }
     }
 
-    @Test
-    fun `check edge detects safe lines and rejects opponent stones`() {
-        for (case in edgeLines()) {
-            for ((endColor, expected) in listOf(Color.BLACK to true, Color.WHITE to false)) {
-                val board = Board(case.size)
-                for (y in 0 until case.size) {
-                    for (x in 0 until case.size) {
-                        board.setForcibly(null, Point(y, x))
-                    }
+    @ParameterizedTest
+    @MethodSource("edgeLines")
+    internal fun `check edge detects safe lines and rejects opponent stones`(case: EdgeLine) {
+        for ((endColor, expected) in listOf(Color.BLACK to true, Color.WHITE to false)) {
+            val board = Board(case.size)
+            for (y in 0 until case.size) {
+                for (x in 0 until case.size) {
+                    board.setForcibly(null, Point(y, x))
                 }
-                val end = Point(case.point.y + case.direction.y * (case.size - 2), case.point.x + case.direction.x * (case.size - 2))
-                val beforeEnd = Point(case.point.y + case.direction.y * (case.size - 3), case.point.x + case.direction.x * (case.size - 3))
-                board.setForcibly(endColor, end)
-                if (endColor == Color.WHITE) {
-                    board.setForcibly(Color.BLACK, beforeEnd)
-                }
-                assertEquals(expected, board.checkEdge(Color.BLACK, case.point), "${case.size}: ${case.point}")
             }
+            val end = Point(case.point.y + case.direction.y * (case.size - 2), case.point.x + case.direction.x * (case.size - 2))
+            val beforeEnd = Point(case.point.y + case.direction.y * (case.size - 3), case.point.x + case.direction.x * (case.size - 3))
+            board.setForcibly(endColor, end)
+            if (endColor == Color.WHITE) {
+                board.setForcibly(Color.BLACK, beforeEnd)
+            }
+            assertEquals(expected, board.checkEdge(Color.BLACK, case.point), "${case.size}: ${case.point}")
         }
     }
 
-    private data class EdgeLine(
+    internal data class EdgeLine(
         val size: Int,
         val point: Point,
         val direction: Point,

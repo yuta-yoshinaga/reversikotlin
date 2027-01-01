@@ -5,7 +5,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class CpuTest {
-    private class RecordingPicker(private val value: Int = 0) : Picker {
+    private class RecordingPicker(
+        private val value: Int = 0,
+    ) : Picker {
         val calls = mutableListOf<Int>()
 
         override fun pick(n: Int): Int {
@@ -41,7 +43,9 @@ class CpuTest {
         var passes = 0
         while (passes < 2) {
             val point = finished.legalMoves(turn).firstOrNull()
-            if (point == null) passes++ else {
+            if (point == null) {
+                passes++
+            } else {
                 finished.play(turn, point)
                 passes = 0
             }
@@ -62,10 +66,16 @@ class CpuTest {
 
     @Test
     fun `normal level takes all opposing stones`() {
-        val board = sparseBoard(8, listOf(
-            Color.BLACK to Point(1, 2), Color.BLACK to Point(2, 3),
-            Color.WHITE to Point(1, 3), Color.WHITE to Point(1, 4),
-        ))
+        val board =
+            sparseBoard(
+                8,
+                listOf(
+                    Color.BLACK to Point(1, 2),
+                    Color.BLACK to Point(2, 3),
+                    Color.WHITE to Point(1, 3),
+                    Color.WHITE to Point(1, 4),
+                ),
+            )
         board.play(Color.BLACK, Point(5, 3))
         assertEquals(listOf(Point(0, 3), Point(0, 5), Point(1, 5)), board.legalMoves(Color.BLACK))
         val picker = RecordingPicker()
@@ -75,15 +85,35 @@ class CpuTest {
 
     @Test
     fun `normal level prefers corners edges and safe alternatives`() {
-        fun check(black: List<Point>, white: List<Point>, legal: List<Point>, expected: Point) {
+        fun check(
+            black: List<Point>,
+            white: List<Point>,
+            legal: List<Point>,
+            expected: Point,
+        ) {
             val board = sparseBoard(8, black.map { Color.BLACK to it } + white.map { Color.WHITE to it })
             board.play(Color.BLACK, Point(5, 3))
             assertEquals(legal, board.legalMoves(Color.BLACK))
             assertEquals(expected, chooseCpuMove(board, Level.NORMAL, Color.BLACK, 1, RecordingPicker()))
         }
-        check(listOf(Point(0, 2), Point(2, 6)), listOf(Point(0, 1), Point(2, 4), Point(2, 5)), listOf(Point(0, 0), Point(2, 3)), Point(0, 0))
-        check(listOf(Point(0, 5), Point(2, 6)), listOf(Point(0, 4), Point(2, 4), Point(2, 5)), listOf(Point(0, 3), Point(2, 3)), Point(0, 3))
-        check(listOf(Point(0, 4), Point(2, 6)), listOf(Point(0, 2), Point(0, 3), Point(2, 5)), listOf(Point(0, 1), Point(2, 4)), Point(2, 4))
+        check(
+            listOf(Point(0, 2), Point(2, 6)),
+            listOf(Point(0, 1), Point(2, 4), Point(2, 5)),
+            listOf(Point(0, 0), Point(2, 3)),
+            Point(0, 0),
+        )
+        check(
+            listOf(Point(0, 5), Point(2, 6)),
+            listOf(Point(0, 4), Point(2, 4), Point(2, 5)),
+            listOf(Point(0, 3), Point(2, 3)),
+            Point(0, 3),
+        )
+        check(
+            listOf(Point(0, 4), Point(2, 6)),
+            listOf(Point(0, 2), Point(0, 3), Point(2, 5)),
+            listOf(Point(0, 1), Point(2, 4)),
+            Point(2, 4),
+        )
     }
 
     @Test
@@ -108,7 +138,9 @@ class CpuTest {
                     }
                 }
                 val moves = board.legalMoves(color)
-                if (moves.isEmpty()) passes++ else {
+                if (moves.isEmpty()) {
+                    passes++
+                } else {
                     val chosen = (moveNumber * 7 + gameNumber * 3) % moves.size
                     board.play(color, moves[chosen])
                     passes = 0
@@ -120,7 +152,10 @@ class CpuTest {
         assertTrue(found)
     }
 
-    private fun sparseBoard(size: Int, stones: List<Pair<Color, Point>>): Board {
+    private fun sparseBoard(
+        size: Int,
+        stones: List<Pair<Color, Point>>,
+    ): Board {
         val board = Board(size)
         for (y in 0 until size) for (x in 0 until size) board.setForcibly(null, Point(y, x))
         for ((color, point) in stones) board.setForcibly(color, point)

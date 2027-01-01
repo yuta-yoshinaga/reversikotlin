@@ -29,17 +29,19 @@ class SearchTest {
         val moves = board.legalMoves(Color.BLACK)
         assertEquals(moves.indices.toList(), Search(board, 100_000).bestMoves(moves, Color.BLACK))
         for (color in Color.entries) {
-            for (y in 0 until board.size) for (x in 0 until board.size) {
-                val point = Point(y, x)
-                val expected = point in board.legalMoves(color)
-                assertEquals(expected, search.legalAt(point, color))
-                if (expected) {
-                    val before = search.snapshot()
-                    val mark = search.flipCount()
-                    assertTrue(search.playAt(point, color))
-                    assertEquals(board.captureCount(color, point), search.flipCount() - mark)
-                    search.undoAt(point, color, mark)
-                    assertEquals(before, search.snapshot())
+            for (y in 0 until board.size) {
+                for (x in 0 until board.size) {
+                    val point = Point(y, x)
+                    val expected = point in board.legalMoves(color)
+                    assertEquals(expected, search.legalAt(point, color))
+                    if (expected) {
+                        val before = search.snapshot()
+                        val mark = search.flipCount()
+                        assertTrue(search.playAt(point, color))
+                        assertEquals(board.captureCount(color, point), search.flipCount() - mark)
+                        search.undoAt(point, color, mark)
+                        assertEquals(before, search.snapshot())
+                    }
                 }
             }
         }
@@ -54,21 +56,25 @@ class SearchTest {
             while (passes < 2) {
                 val search = Search(board, 0)
                 for (side in Color.entries) {
-                    for (y in 0 until size) for (x in 0 until size) {
-                        val point = Point(y, x)
-                        val legal = board.stone(point) == null && point in board.legalMoves(side)
-                        assertEquals(legal, search.legalAt(point, side))
-                        if (legal) {
-                            val before = search.snapshot()
-                            assertTrue(search.playAt(point, side))
-                            assertEquals(board.captureCount(side, point), search.flipCount())
-                            search.undoAt(point, side, 0)
-                            assertEquals(before, search.snapshot())
+                    for (y in 0 until size) {
+                        for (x in 0 until size) {
+                            val point = Point(y, x)
+                            val legal = board.stone(point) == null && point in board.legalMoves(side)
+                            assertEquals(legal, search.legalAt(point, side))
+                            if (legal) {
+                                val before = search.snapshot()
+                                assertTrue(search.playAt(point, side))
+                                assertEquals(board.captureCount(side, point), search.flipCount())
+                                search.undoAt(point, side, 0)
+                                assertEquals(before, search.snapshot())
+                            }
                         }
                     }
                 }
                 val moves = board.legalMoves(color)
-                if (moves.isEmpty()) passes++ else {
+                if (moves.isEmpty()) {
+                    passes++
+                } else {
                     board.play(color, moves[(passes * 7) % moves.size])
                     passes = 0
                 }
@@ -96,14 +102,15 @@ class SearchTest {
             assertEquals(-black, Search(board, SEARCH_BUDGET).estimate(Color.WHITE))
             return black
         }
-        val pairs = listOf(
-            listOf(Triple(3, 2, Color.WHITE), Triple(3, 3, Color.BLACK), Triple(3, 4, Color.WHITE), Triple(5, 5, Color.BLACK)) to
-                listOf(Triple(3, 2, Color.BLACK), Triple(3, 3, Color.WHITE), Triple(3, 4, Color.BLACK), Triple(5, 5, Color.WHITE)),
-            listOf(Triple(2, 5, Color.BLACK), Triple(4, 3, Color.BLACK), Triple(4, 4, Color.WHITE)) to
-                listOf(Triple(1, 1, Color.BLACK), Triple(4, 3, Color.BLACK), Triple(4, 4, Color.WHITE)),
-            listOf(Triple(0, 0, Color.WHITE), Triple(1, 1, Color.BLACK), Triple(4, 3, Color.BLACK), Triple(4, 4, Color.WHITE)) to
-                listOf(Triple(0, 0, Color.WHITE), Triple(1, 6, Color.BLACK), Triple(4, 3, Color.BLACK), Triple(4, 4, Color.WHITE)),
-        )
+        val pairs =
+            listOf(
+                listOf(Triple(3, 2, Color.WHITE), Triple(3, 3, Color.BLACK), Triple(3, 4, Color.WHITE), Triple(5, 5, Color.BLACK)) to
+                    listOf(Triple(3, 2, Color.BLACK), Triple(3, 3, Color.WHITE), Triple(3, 4, Color.BLACK), Triple(5, 5, Color.WHITE)),
+                listOf(Triple(2, 5, Color.BLACK), Triple(4, 3, Color.BLACK), Triple(4, 4, Color.WHITE)) to
+                    listOf(Triple(1, 1, Color.BLACK), Triple(4, 3, Color.BLACK), Triple(4, 4, Color.WHITE)),
+                listOf(Triple(0, 0, Color.WHITE), Triple(1, 1, Color.BLACK), Triple(4, 3, Color.BLACK), Triple(4, 4, Color.WHITE)) to
+                    listOf(Triple(0, 0, Color.WHITE), Triple(1, 6, Color.BLACK), Triple(4, 3, Color.BLACK), Triple(4, 4, Color.WHITE)),
+            )
         for ((better, worse) in pairs) assertTrue(estimate(better) > estimate(worse))
     }
 
@@ -111,20 +118,23 @@ class SearchTest {
     fun `shallow search takes corner on both sides and supported sizes`() {
         for (size in listOf(6, 8, 16)) {
             val last = size - 1
-            val cases = listOf(
-                Triple(Point(0, 0), Point(0, 1), Point(0, 2)),
-                Triple(Point(last, last), Point(last - 1, last), Point(last - 2, last)),
-            )
+            val cases =
+                listOf(
+                    Triple(Point(0, 0), Point(0, 1), Point(0, 2)),
+                    Triple(Point(last, last), Point(last - 1, last), Point(last - 2, last)),
+                )
             for ((corner, first, second) in cases) {
                 val board = Board(size)
                 for (y in 0 until size) for (x in 0 until size) board.setForcibly(null, Point(y, x))
                 board.setForcibly(Color.BLACK, first)
                 board.setForcibly(Color.WHITE, second)
-                val legal = (0 until size).flatMap { y -> (0 until size).map { x -> Point(y, x) } }
-                    .filter { point ->
-                        val probe = Search(board, 1)
-                        probe.legalAt(point, Color.WHITE)
-                    }
+                val legal =
+                    (0 until size)
+                        .flatMap { y -> (0 until size).map { x -> Point(y, x) } }
+                        .filter { point ->
+                            val probe = Search(board, 1)
+                            probe.legalAt(point, Color.WHITE)
+                        }
                 val chosen = Search(board, 1).bestMoves(legal, Color.WHITE).map { legal[it] }
                 assertEquals(listOf(corner), chosen)
             }
@@ -145,10 +155,18 @@ class SearchTest {
         }
         if (board.legalMoves(turn).isEmpty()) turn = turn.opponent()
         val moves = board.legalMoves(turn)
-        fun finalDifference(position: Board, color: Color, path: List<Pair<Color, Point>>): Int {
+
+        fun finalDifference(
+            position: Board,
+            color: Color,
+            path: List<Pair<Color, Point>>,
+        ): Int {
             val legal = position.legalMoves(color)
             if (legal.isEmpty()) {
-                if (position.legalMoves(color.opponent()).isEmpty()) return position.stoneCount(color) - position.stoneCount(color.opponent())
+                if (position.legalMoves(color.opponent()).isEmpty()) {
+                    return position.stoneCount(color) -
+                        position.stoneCount(color.opponent())
+                }
                 return -finalDifference(position, color.opponent(), path)
             }
             return legal.maxOf { point ->
@@ -157,18 +175,22 @@ class SearchTest {
                 -finalDifference(next, color.opponent(), nextPath)
             }
         }
-        val values = moves.map { point ->
-            val next = copyBoard(history, board.size)
-            // The candidate is played after replaying the position history.
-            next.play(turn, point)
-            -finalDifference(next, turn.opponent(), history + (turn to point))
-        }
+        val values =
+            moves.map { point ->
+                val next = copyBoard(history, board.size)
+                // The candidate is played after replaying the position history.
+                next.play(turn, point)
+                -finalDifference(next, turn.opponent(), history + (turn to point))
+            }
         val best = values.max()
         assertTrue(values.any { it < best })
         assertEquals(values.indices.filter { values[it] == best }, Search(board, SEARCH_BUDGET).bestMoves(moves, turn))
     }
 
-    private fun copyBoard(history: List<Pair<Color, Point>>, size: Int): Board {
+    private fun copyBoard(
+        history: List<Pair<Color, Point>>,
+        size: Int,
+    ): Board {
         val copy = Board(size)
         for ((color, point) in history) copy.play(color, point)
         return copy
