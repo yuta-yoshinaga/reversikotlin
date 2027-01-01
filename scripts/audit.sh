@@ -11,7 +11,11 @@ cache="$cache_dir/osv-scanner-$version"
 if [[ ! -f $cache ]] || ! printf '%s  %s\n' "$sha256" "$cache" | sha256sum -c --status; then
   tmp="$cache.part"
   curl -fSL -C - --retry 5 --retry-all-errors --retry-delay 2 --max-time 600 "$url" -o "$tmp"
-  printf '%s  %s\n' "$sha256" "$tmp" | sha256sum -c -
+  if ! printf '%s  %s\n' "$sha256" "$tmp" | sha256sum -c --status; then
+    rm -f "$tmp"
+    echo 'audit: downloaded file SHA-256 mismatch; removed partial download' >&2
+    exit 1
+  fi
   chmod 0755 "$tmp"; mv -f "$tmp" "$cache"
 fi
 mvn -B -ntp org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeBom \
