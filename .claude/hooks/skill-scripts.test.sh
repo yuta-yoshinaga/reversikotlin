@@ -159,8 +159,11 @@ assert '-Ddokka.reportUndocumented=false' in api and all(f'<visibility>{v}</visi
 assert '-Ddokka.includeNonPublic=false' in api
 renovate_text=(root/'renovate.json').read_text()
 renovate=json.loads(renovate_text)
-for field in ('config:recommended', 'baseBranchPatterns', 'develop', 'minimumReleaseAge', '7 days', 'schedule', 'automerge', 'release actions', 'allowedVersions', '<2.5.0', 'matchPackageNames'):
+for field in ('github>yuta-yoshinaga/repo-standards', 'docker:pinDigests', ':semanticCommitTypeAll(chore)', 'baseBranchPatterns', 'develop', 'automerge', 'release actions', 'allowedVersions', '<2.5.0', 'matchPackageNames'):
     assert field in renovate_text, field
+assert renovate['extends'] == ['github>yuta-yoshinaga/repo-standards', 'docker:pinDigests', ':semanticCommitTypeAll(chore)']
+for field in ('config:recommended', 'helpers:pinGitHubActionDigests', 'timezone', 'schedule', 'minimumReleaseAge', 'internalChecksFilter', 'vulnerabilityAlerts'):
+    assert field not in renovate_text, field
 assert renovate_text.index('release actions') < renovate_text.index('allowedVersions')
 pattern = renovate['packageRules'][-1]['matchPackageNames'][0]
 assert pattern.startswith('/') and pattern.endswith('/'), pattern
