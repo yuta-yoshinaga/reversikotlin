@@ -35,7 +35,7 @@ The authoritative page and server contract is [reversigo's `docs/page-server-con
 
 ## Shared hooks
 
-The files in `.claude/hooks/shared-hooks.manifest` are exact copies from go_trumpcards, at the commit in `scripts/shared-hooks.conf`. CI fails when a copy differs. Change them in go_trumpcards, then run `scripts/shared-hooks.sh sync <SHA>` here with a commit of its `develop`. Run `scripts/hooks-test.sh` after changing `.claude/` or `.agents/`.
+The files in `.claude/hooks/shared-hooks.manifest` are exact copies from repo-standards, at the commit in `scripts/shared-hooks.conf`. CI fails when a copy differs. Change them in repo-standards, then run `scripts/shared-hooks.sh sync <SHA>` here with a commit of its `main`. Run `scripts/hooks-test.sh` after changing `.claude/` or `.agents/`.
 
 ## Skills, agents, and rules
 
@@ -49,7 +49,7 @@ Run the relevant Maven tests for a focused change, and use `scripts/shared-page.
 
 `develop` is the default branch and the target for pull requests. A push to `master` deploys production and creates a GitHub Release. Pushes, pull requests, and merges require an explicit instruction in the current session.
 
-The Verify Deploy workflow checks production after pushes to `master` and daily. The Vulnerability Check workflow scans dependencies on pull requests to `develop` or `master`, weekly, and when started manually. CodeQL analyzes Kotlin with a manual Maven build; keep Kotlin below 2.5.0 until the pinned CodeQL supports Kotlin 2.5. Render deploys `master` using the root Dockerfile. The service is `reversikotlin`, its health check is `/`, and its Build Filter is `Dockerfile, .dockerignore, pom.xml, src/main/**, public/**`. When adding a file used by the image, add it to this list and to Render's Build Filter. When changing Render's Build Filter, update `scripts/verify-deploy.sh` to keep its site file list in sync. `render.yaml` carries this service configuration and the same Build Filter.
+The Verify Deploy workflow checks production after pushes to `master` and daily. The Vulnerability Check workflow scans dependencies on pull requests to `develop` or `master`, weekly, and when started manually. CodeQL analyzes Kotlin with a manual Maven build; keep Kotlin below 2.5.0 until the pinned CodeQL supports Kotlin 2.5. Render deploys `master` using the root Dockerfile. The service is `reversikotlin`, its health check is `/`, and its Build Filter is `Dockerfile, .dockerignore, pom.xml, src/main/**, public/**`. When adding a file used by the image, add it to this list and to Render's Build Filter. When changing Render's Build Filter, update `scripts/verify-deploy.sh` to keep its site file list in sync. `render.yaml` carries this service configuration and the same Build Filter; Render reads this file from `develop`.
 
 `/version` returns the commit that is running.
 
