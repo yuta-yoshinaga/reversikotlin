@@ -1,8 +1,14 @@
 # ReversiKotlin
 
+[![CI](https://github.com/yuta-yoshinaga/reversikotlin/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/yuta-yoshinaga/reversikotlin/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/yuta-yoshinaga/reversikotlin)](https://github.com/yuta-yoshinaga/reversikotlin/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ブラウザで遊べるリバーシです。ルールの判定と CPU の思考は、Kotlin と Ktor で書いたサーバーが行います。
+
+**[遊んでみる](https://reversikotlin.onrender.com/)**（しばらくアクセスがないとサーバーが止まるため、最初の表示に時間がかかることがあります。サーバーが止まっても、同じブラウザなら続きから遊べます）
+
+<img src="docs/images/board.png" alt="対局中の画面" width="480">
 
 ## できること
 
@@ -38,6 +44,8 @@ PORT=8080 java -jar target/reversikotlin.jar
 docker build -t reversikotlin .
 docker run --rm -p 8080:8080 reversikotlin
 ```
+
+コードの説明は [API ドキュメント](https://yuta-yoshinaga.github.io/reversikotlin/) で読めます。`develop` にマージするたびに更新されます。
 
 ## 仕組み
 
@@ -94,7 +102,13 @@ cp tests/golden/cpu_games.jsonl /path/to/reversikotlin/src/test/resources/golden
 | `mvn test` | テスト |
 | `mvn package` | パッケージ作成 |
 | `mvn verify` | 全試験とカバレッジの確認 |
+| `scripts/ktlint.sh` | Kotlin の書式確認 |
+| `scripts/ktlint.sh format` | Kotlin の書式整形 |
+| `scripts/shared-page.sh check` | reversigo の指定版と `public/` が一致するか確認。ずれがあればファイル単位で差分を表示 |
+| `scripts/hooks-test.sh` | エージェント用フックと補助スクリプトの試験 |
 | `scripts/smoke-image.sh reversikotlin` | Docker イメージを確認 |
+| `scripts/api-docs.sh` | API ドキュメントを `_site/` に作成 |
+| `scripts/audit.sh` | Maven の依存脆弱性を検査 |
 
 ## ライセンス
 
