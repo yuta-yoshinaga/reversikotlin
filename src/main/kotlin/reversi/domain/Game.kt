@@ -56,7 +56,7 @@ class Game(
         turn = if (currentSetting.mode == Mode.CPU) currentSetting.player else Color.BLACK
         if (turn == Color.WHITE) {
             val opening = board.legalMoves(Color.BLACK)
-            opening.getOrNull(picker.pick(opening.size))?.let { place(Color.BLACK, it) }
+            place(Color.BLACK, opening[picker.pick(opening.size)])
         }
         drawGame(currentSetting.assist)
     }
@@ -300,7 +300,8 @@ class Game(
         color: Color,
         point: Point,
     ) {
-        if (board.play(color, point)) history = history + Move(color, point)
+        check(board.play(color, point)) { "move is illegal: $point" }
+        history = history + Move(color, point)
     }
 
     private fun canMove(color: Color): Boolean = board.legalMoves(color).isNotEmpty()

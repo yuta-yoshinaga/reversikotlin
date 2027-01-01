@@ -59,4 +59,13 @@ class GameTest {
         assertEquals(changed, game.setting)
         assertFalse(game.continueWith(changed.copy(boardSize = 10)))
     }
+
+    @Test
+    fun `play records a complete move history string`() {
+        val game = Game(FirstPicker())
+        game.start(Setting(mode = Mode.TWO_PLAYERS, assist = false))
+        game.takeEvents()
+        game.play(2, 4)
+        assertEquals(Event.Moves("1e3", true), game.takeEvents().filterIsInstance<Event.Moves>().last())
+    }
 }
