@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: reversikotlin
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: master
+    autoDeployTrigger: commit
+    dockerfilePath: ./Dockerfile
+    buildFilter:
+      paths:
+        - Dockerfile
+        - .dockerignore
+        - pom.xml
+        - src/main/**
+        - public/**
+    healthCheckPath: /
+    previews: off
