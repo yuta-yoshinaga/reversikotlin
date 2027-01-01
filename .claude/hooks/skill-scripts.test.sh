@@ -151,6 +151,7 @@ verify=re.search(r'site_files=\(([^)]*)\)', (root/'scripts/verify-deploy.sh').re
 verify=shlex.split(verify)
 render=re.findall(r'^        - (.+)$', (root/'render.yaml').read_text(), re.M)
 assert claude == verify == render, (claude, verify, render)
+assert not re.search(r'^\s+previews:\s*off\s*$', (root/'render.yaml').read_text(), re.M)
 api=(root/'scripts/api-docs.sh').read_text()
 pom=(root/'pom.xml').read_text()
 assert '-Ddokka.reportUndocumented=true' in api and '-Ddokka.includeNonPublic=false' in api

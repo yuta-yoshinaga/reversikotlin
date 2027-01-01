@@ -1,3 +1,5 @@
+# The service follows master. Render reads this file from develop.
+# buildFilter lists every file the site is built from or runs. A change to any other file does not deploy.
 services:
   - type: web
     name: reversikotlin
@@ -15,4 +17,3 @@ services:
         - src/main/**
         - public/**
     healthCheckPath: /
-    previews: off
