@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 version=2.8.1
+cyclonedx_version=2.9.3
 sha256=57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
 url="https://github.com/google/osv-scanner/releases/download/v${version}/osv-scanner_linux_amd64"
 cache_root=${XDG_CACHE_HOME:-${HOME:?HOME or XDG_CACHE_HOME is required}/.cache}
@@ -18,7 +19,7 @@ if [[ ! -f $cache ]] || ! printf '%s  %s\n' "$sha256" "$cache" | sha256sum -c --
   fi
   chmod 0755 "$tmp"; mv -f "$tmp" "$cache"
 fi
-mvn -B -ntp org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeBom \
+mvn -B -ntp org.cyclonedx:cyclonedx-maven-plugin:$cyclonedx_version:makeBom \
   -DoutputFormat=json -DoutputName=bom.cdx -DincludeCompileScope=true \
   -DincludeRuntimeScope=true -DincludeTestScope=true
 bom=target/bom.cdx.json

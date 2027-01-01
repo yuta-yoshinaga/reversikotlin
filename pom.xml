@@ -54,7 +54,7 @@
                     <execution><id>compile</id><phase>compile</phase><goals><goal>compile</goal></goals><configuration><sourceDirs><sourceDir>${project.basedir}/src/main/kotlin</sourceDir></sourceDirs></configuration></execution>
                     <execution><id>test-compile</id><phase>test-compile</phase><goals><goal>test-compile</goal></goals><configuration><sourceDirs><sourceDir>${project.basedir}/src/test/kotlin</sourceDir></sourceDirs></configuration></execution>
                 </executions>
-                <configuration><jvmTarget>25</jvmTarget><args><arg>-Werror</arg></args></configuration>
+                <configuration><jvmTarget>${maven.compiler.release}</jvmTarget><args><arg>-Werror</arg></args></configuration>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId><artifactId>maven-surefire-plugin</artifactId><version>3.7.0</version>

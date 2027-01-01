@@ -64,7 +64,8 @@ OSV
 chmod +x "$TMP/bin/curl" "$TMP/bin/mvn" "$TMP/bin/osv-scanner"
 export PATH="$TMP/bin:/usr/bin:/bin" XDG_CACHE_HOME="$TMP/cache" AUDIT_FIXTURE="$TMP/scanner"
 export AUDIT_DOWNLOAD_LOG="$TMP/downloads" AUDIT_MVN_LOG="$TMP/mvn.log" AUDIT_OSV_LOG="$TMP/osv.log"
-export AUDIT_URL='https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64'
+version=$(sed -n 's/^version=//p' "$ROOT/scripts/audit.sh")
+export AUDIT_URL="https://github.com/google/osv-scanner/releases/download/v$version/osv-scanner_linux_amd64"
 run_fails() {
   local name=$1; shift
   if env "$@" bash "$TMP/work/scripts/audit.sh" >"$TMP/out" 2>&1; then echo "FAIL - $name unexpectedly succeeded"; exit 1; fi
@@ -73,18 +74,18 @@ run_fails() {
 check() { local name=$1; shift; if "$@" >"$TMP/out" 2>&1; then echo "ok - $name"; else echo "FAIL - $name"; cat "$TMP/out"; exit 1; fi; }
 check 'audit runs with fake curl, Maven and scanner' bash "$TMP/work/scripts/audit.sh"
 [[ $(wc -l < "$AUDIT_OSV_LOG") == 1 ]]
-rm -f "$XDG_CACHE_HOME/reversikotlin/osv-scanner-2.8.1"
+rm -f "$XDG_CACHE_HOME/reversikotlin/osv-scanner-$version"
 export AUDIT_BAD=1
 run_fails 'rejects scanner SHA-256 mismatch' AUDIT_BAD=1
-[[ ! -e "$XDG_CACHE_HOME/reversikotlin/osv-scanner-2.8.1.part" ]]
+[[ ! -e "$XDG_CACHE_HOME/reversikotlin/osv-scanner-$version.part" ]]
 grep -Fq 'SHA-256 mismatch' "$TMP/out"
 [[ $(wc -l < "$AUDIT_OSV_LOG") == 1 ]]
 unset AUDIT_BAD
 check 'recovers with correct scanner after digest mismatch' bash "$TMP/work/scripts/audit.sh"
 [[ $(wc -l < "$AUDIT_OSV_LOG") == 2 ]]
-rm -f "$XDG_CACHE_HOME/reversikotlin/osv-scanner-2.8.1"
+rm -f "$XDG_CACHE_HOME/reversikotlin/osv-scanner-$version"
 run_fails 'keeps partial scanner after interrupted curl' AUDIT_CURL_FAIL=1
-[[ -f "$XDG_CACHE_HOME/reversikotlin/osv-scanner-2.8.1.part" ]]
+[[ -f "$XDG_CACHE_HOME/reversikotlin/osv-scanner-$version.part" ]]
 run_fails 'rejects BOM with too few components' AUDIT_BOM_MODE=few
 [[ $(wc -l < "$AUDIT_OSV_LOG") == 2 ]]
 run_fails 'rejects BOM missing a required component' AUDIT_BOM_MODE=missing

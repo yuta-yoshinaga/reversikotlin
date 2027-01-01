@@ -7,6 +7,41 @@
   ],
   "baseBranchPatterns": ["develop"],
   "automerge": false,
+  "customManagers": [
+    {
+      "description": "Track the JDK release used by Maven",
+      "customType": "regex",
+      "managerFilePatterns": ["/^pom\\.xml$/"],
+      "matchStrings": ["<maven\\.compiler\\.release>(?<currentValue>\\d+)</maven\\.compiler\\.release>"],
+      "datasourceTemplate": "docker",
+      "depNameTemplate": "eclipse-temurin"
+    },
+    {
+      "description": "Track checked ktlint downloads",
+      "customType": "regex",
+      "managerFilePatterns": ["/^scripts\\/ktlint\\.sh$/"],
+      "matchStrings": ["\\nversion=(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "datasourceTemplate": "maven",
+      "depNameTemplate": "com.pinterest.ktlint:ktlint-cli"
+    },
+    {
+      "description": "Track checked OSV Scanner downloads",
+      "customType": "regex",
+      "managerFilePatterns": ["/^scripts\\/audit\\.sh$/"],
+      "matchStrings": ["\\nversion=(?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "google/osv-scanner",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "description": "Track the CycloneDX Maven plugin",
+      "customType": "regex",
+      "managerFilePatterns": ["/^scripts\\/audit\\.sh$/"],
+      "matchStrings": ["cyclonedx_version=(?<currentValue>[^\\s]+)"],
+      "datasourceTemplate": "maven",
+      "depNameTemplate": "org.cyclonedx:cyclonedx-maven-plugin"
+    }
+  ],
   "packageRules": [
     {
       "description": "Maven Central refuses some lookups of the hosted Renovate with 429",
@@ -26,11 +61,35 @@
       "groupSlug": "release-actions"
     },
     {
-      "description": "A new JDK line also changes pom.xml and Dockerfile",
+      "description": "Treat the Maven image JDK tag as its JDK version",
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["eclipse-temurin", "maven"],
+      "matchPackageNames": ["maven"],
+      "versioning": "regex:^3-eclipse-temurin-(?<major>\\d+)$"
+    },
+    {
+      "description": "Only JDK versions with long-term support; every file that names the version changes in one pull request",
+      "matchDatasources": ["docker", "java-version"],
+      "matchPackageNames": ["eclipse-temurin", "maven", "java-jdk"],
+      "allowedVersions": "/^(?:3-eclipse-temurin-)?(?:25|29|33|37|41|45)(?:[.-]|$)/"
+    },
+    {
+      "description": "Every file that names the version changes in one pull request",
+      "matchDatasources": ["docker", "java-version"],
+      "matchPackageNames": ["eclipse-temurin", "maven", "java-jdk"],
       "matchUpdateTypes": ["major"],
-      "enabled": false
+      "groupName": "JDK",
+      "groupSlug": "jdk",
+      "automerge": false,
+      "prBodyNotes": ["Update the JDK number by hand in README.md and CLAUDE.md; this pull request changes the build files only."]
+    },
+    {
+      "description": "A script checks these downloads against a sha256, which must be changed by hand",
+      "matchDatasources": ["maven", "github-releases"],
+      "matchPackageNames": ["com.pinterest.ktlint:ktlint-cli", "google/osv-scanner"],
+      "groupName": "checked downloads",
+      "groupSlug": "checked-downloads",
+      "automerge": false,
+      "prBodyNotes": ["Update the sha256 value in the script by hand. CI will fail until it is updated."]
     },
     {
       "description": "Keep Kotlin below 2.5 until CodeQL supports Kotlin 2.5.",

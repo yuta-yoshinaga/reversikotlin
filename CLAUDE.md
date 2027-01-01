@@ -55,6 +55,10 @@ The Verify Deploy workflow checks production after pushes to `master` and daily.
 
 `.github/workflows/api-docs.yml` builds Dokka documentation and publishes it at https://yuta-yoshinaga.github.io/reversikotlin/ on pushes to `develop`. Public declarations need KDoc and Dokka warnings fail the build; private and internal declarations are included in the generated pages. The Dokka goal is run by `scripts/api-docs.sh`, not by `mvn verify`.
 
+## Renovate
+
+Only JDK versions with long-term support (25, 29, 33, and so on) are offered, in one pull request for every build file; update the JDK number in the documents by hand. ktlint and OSV Scanner arrive as "checked downloads": write the new `sha256` in `scripts/ktlint.sh` or `scripts/audit.sh` by hand, or CI fails.
+
 ## Commit message format
 
 Use Conventional Commits: `<type>[optional scope]: <description>`. Use a short, lowercase, imperative description without a period. Common types are `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `ci` and `chore`.
