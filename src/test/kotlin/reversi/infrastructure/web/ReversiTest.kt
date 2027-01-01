@@ -4,14 +4,19 @@ import io.ktor.client.request.get
 import io.ktor.client.request.head
 import io.ktor.client.request.header
 import io.ktor.client.request.post
+import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.testApplication
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.withTimeout
+import reversi.adapter.Status
 import reversi.domain.Picker
 import java.nio.file.Path
 import kotlin.test.Test
@@ -123,6 +128,113 @@ class ReversiTest {
                 }
             assertEquals(HttpStatusCode.Conflict, broken.status)
             assertEquals("{\"Auth\":\"\",\"Callbacks\":{\"Funcs\":[]}}", broken.bodyAsText())
+        }
+
+    @Test
+    fun `restored games get a new session that survives without the game cookie`() =
+        testApplication {
+            application { reversi(Path.of("public"), FirstPicker()) }
+            val started = client.post("/FrontController") { setBody("func=setSetting&para=%7B%22Mode%22%3A1%7D") }
+            val gameCookie =
+                started.headers
+                    .getAll(HttpHeaders.SetCookie)
+                    .orEmpty()
+                    .last()
+                    .substringAfter('=')
+                    .substringBefore(';')
+            val restored =
+                client.post("/FrontController") {
+                    header(HttpHeaders.Cookie, "cookie-name=unknown-id; reversi-game=$gameCookie")
+                    setBody("func=reversiPlay&y=2&x=4")
+                }
+            assertEquals(HttpStatusCode.OK, restored.status)
+            val newId =
+                restored.headers
+                    .getAll(HttpHeaders.SetCookie)
+                    .orEmpty()
+                    .first()
+                    .substringAfter('=')
+                    .substringBefore(';')
+            assertNotEquals("unknown-id", newId)
+            val redraw =
+                client.post("/FrontController") {
+                    header(HttpHeaders.Cookie, "cookie-name=$newId")
+                    setBody("func=redraw")
+                }
+            assertEquals(HttpStatusCode.OK, redraw.status)
+            val nextMove =
+                client.post("/FrontController") {
+                    header(HttpHeaders.Cookie, "cookie-name=$newId")
+                    setBody("func=reversiPlay&y=2&x=3")
+                }
+            assertEquals(HttpStatusCode.OK, nextMove.status)
+            assertTrue("そのマスには置けません。" !in nextMove.bodyAsText())
+        }
+
+    @Test
+    fun `restored finished games remain available from the session cookie`() =
+        testApplication {
+            application { reversi(Path.of("public"), FirstPicker()) }
+            val started = client.post("/FrontController") { setBody("func=setSetting&para=%7B%22Mode%22%3A1%2C%22MasuCnt%22%3A6%7D") }
+            val gameCookie =
+                started.headers
+                    .getAll(HttpHeaders.SetCookie)
+                    .orEmpty()
+                    .last()
+                    .substringAfter('=')
+                    .substringBefore(';')
+            val restored =
+                client.post("/FrontController") {
+                    header(HttpHeaders.Cookie, "cookie-name=unknown-id; reversi-game=$gameCookie")
+                    setBody("func=redraw")
+                }
+            val id =
+                restored.headers
+                    .getAll(HttpHeaders.SetCookie)
+                    .orEmpty()
+                    .first()
+                    .substringAfter('=')
+                    .substringBefore(';')
+            var ended = false
+            for (turn in 0 until 100) {
+                for (square in 0 until 36) {
+                    val response =
+                        client.post("/FrontController") {
+                            header(HttpHeaders.Cookie, "cookie-name=$id")
+                            setBody("func=reversiPlay&y=${square / 6}&x=${square % 6}")
+                        }
+                    if ("ゲーム終了" in response.bodyAsText()) {
+                        ended = true
+                        val redraw =
+                            client.post("/FrontController") {
+                                header(HttpHeaders.Cookie, "cookie-name=$id")
+                                setBody("func=redraw")
+                            }
+                        assertEquals(HttpStatusCode.OK, redraw.status)
+                        assertTrue("ゲーム終了" in redraw.bodyAsText())
+                        break
+                    }
+                }
+                if (ended) break
+            }
+            assertTrue(ended)
+        }
+
+    @Test
+    fun `unsupported methods on static paths return uncached not found`() =
+        testApplication {
+            application { reversi(Path.of("public"), FirstPicker()) }
+            for ((method, path) in listOf(
+                HttpMethod.Post to "/",
+                HttpMethod.Post to "/js/func.js",
+                HttpMethod.Put to "/FrontController",
+                HttpMethod.Get to "/FrontController",
+            )) {
+                val response = client.request(path) { this.method = method }
+                assertEquals(HttpStatusCode.NotFound, response.status)
+                assertEquals("no-cache", response.headers[HttpHeaders.CacheControl])
+            }
+            assertEquals(HttpStatusCode.OK, client.head("/").status)
         }
 
     @Test
@@ -269,6 +381,30 @@ class ReversiTest {
                 }
             assertTrue(responses.all { it.status == HttpStatusCode.OK })
             assertEquals(1, responses.count { "そのマスには置けません。" !in it.bodyAsText() })
+        }
+
+    @Test
+    fun `requests waiting for one game do not stop requests for other games`() =
+        testApplication {
+            val sessions = Sessions<reversi.domain.Game>()
+            val game = reversi.domain.Game(FirstPicker())
+            val id = sessions.insert(game, System.currentTimeMillis())
+            val box = requireNotNull(sessions.find(id, System.currentTimeMillis()))
+            val processor = GameRequestProcessor(sessions, FirstPicker(), Semaphore(1))
+            coroutineScope {
+                box.mutex.lock()
+                val waiting =
+                    (0 until 600).map {
+                        async { processor.execute(id, null, mapOf("func" to "redraw")) }
+                    }
+                try {
+                    val other = withTimeout(5_000) { processor.execute(null, null, mapOf("func" to "redraw")) }
+                    assertEquals(Status.OK, other.reply.status)
+                } finally {
+                    box.mutex.unlock()
+                }
+                waiting.forEach { it.await() }
+            }
         }
 
     @Test

@@ -10,10 +10,9 @@ import java.nio.file.Path
 
 /** Starts the Reversi HTTP server. */
 fun main() {
-    val configuredPort = System.getenv("PORT")
-    val port = if (configuredPort.isNullOrEmpty()) 80 else configuredPort.toIntOrNull()
+    val port = readPort(System.getenv("PORT"))
     if (port == null) {
-        System.err.println("PORT must be a number")
+        System.err.println("PORT must be an integer from 1 to 65535")
         kotlin.system.exitProcess(1)
     }
     val server =
@@ -21,7 +20,13 @@ fun main() {
             connectors.add(EngineConnectorBuilder().apply { this.port = port })
             requestReadTimeoutSeconds = 180
             responseWriteTimeoutSeconds = 60
+            shutdownGracePeriod = 100
+            shutdownTimeout = 5_000
         }, module = { reversi(Path.of("public"), RandomPicker) })
-    Runtime.getRuntime().addShutdownHook(Thread { server.stop(5_000, 5_000) })
     server.start(wait = true)
+}
+
+internal fun readPort(value: String?): Int? {
+    if (value.isNullOrEmpty()) return 80
+    return value.toIntOrNull()?.takeIf { it in 1..65_535 }
 }
