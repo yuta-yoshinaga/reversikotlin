@@ -308,6 +308,7 @@ class Game(
 
     private fun isOver(): Boolean = !canMove(Color.BLACK) && !canMove(Color.WHITE)
 
+    /** Rebuilds games from a recorded move sequence. */
     companion object {
         /** Rebuilds a playable game from moves, returning null for invalid state. */
         fun replay(
