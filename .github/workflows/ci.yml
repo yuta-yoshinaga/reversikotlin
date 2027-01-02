@@ -96,4 +96,8 @@ jobs:
           exec java -XX:+UseSerialGC -Xmx256m -XX:TieredStopAtLevel=1 -jar "$jar"
           SERVER
           chmod +x .bin/server
+      # Test our own page: without these, the tests open the page of reversigo.
       - run: npm test
+        env:
+          PAGE_ROOT: ${{ github.workspace }}
+          PAGE_STORAGE: kotlin
