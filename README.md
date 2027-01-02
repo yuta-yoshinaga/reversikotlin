@@ -45,8 +45,6 @@ docker build -t reversikotlin .
 docker run --rm -p 8080:8080 reversikotlin
 ```
 
-コードの説明は [API ドキュメント](https://yuta-yoshinaga.github.io/reversikotlin/) で読めます。`develop` にマージするたびに更新されます。
-
 ## 仕組み
 
 ブラウザは、押されたマスの座標をサーバーに送ります。サーバーは石を置けるかを判定し、CPU の手まで進めて、描画の指示を JSON で返します。対局はメモリ上のセッションに保存します。セッションが失われたときは、Cookie に保存した対局から作り直します。セッションは最後の利用から 24 時間で期限切れになり、最大 10,000 件まで保持します。
@@ -61,6 +59,8 @@ docker run --rm -p 8080:8080 reversikotlin
 | `src/main/kotlin/reversi/adapter/` | リクエストの解釈と応答の組み立て |
 | `src/main/kotlin/reversi/infrastructure/` | HTTP ルート、Cookie、セッション、静的ファイル |
 | `public/` | 画面（HTML、CSS、JavaScript） |
+
+コードの説明は [API ドキュメント](https://yuta-yoshinaga.github.io/reversikotlin/) で読めます。`develop` にマージするたびに更新されます。
 
 画面の `public/` は reversigo v2.0.0 の複製です。違いは `index.html` の起動行と `og:image` の 2 か所です。画面を直すときは [reversigo](https://github.com/yuta-yoshinaga/reversigo) 側を直してください。画面とサーバーの契約は [page-server-contract.md](https://github.com/yuta-yoshinaga/reversigo/blob/develop/docs/page-server-contract.md) を参照してください。
 
@@ -83,7 +83,7 @@ cp tests/golden/cpu_games.jsonl /path/to/reversikotlin/src/test/resources/golden
 - 接続の時間制限は、読み取りが進まないと 180 秒、書き込みが進まないと 60 秒、本文の受信は 30 秒までです
 - `para` の項目名は大文字と小文字を区別し、値が `null` の項目は受け付けません
 
-## ほかの言語の版
+## ほかの版
 
 同じリバーシを、ほかの言語でも作っています。
 
@@ -115,6 +115,10 @@ PC に入れて遊ぶアプリもあります。
 | `scripts/smoke-image.sh reversikotlin` | Docker イメージを確認 |
 | `scripts/api-docs.sh` | API ドキュメントを `_site/` に作成 |
 | `scripts/audit.sh` | Maven の依存脆弱性を検査 |
+
+ほかのコマンドと開発の決まりは [CLAUDE.md](CLAUDE.md) にあります。変更は `develop` 向けの Pull Request で送ってください。
+
+`master` にマージすると[本番環境](https://reversikotlin.onrender.com/)に反映され、[Release](https://github.com/yuta-yoshinaga/reversikotlin/releases) も作られます。
 
 ## ライセンス
 
